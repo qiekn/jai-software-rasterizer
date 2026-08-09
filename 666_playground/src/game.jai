@@ -1,4 +1,4 @@
-my_window: Window_Type;
+the_window: Window_Type;
 window_width  : s32 = 1920;
 window_height : s32 = 1080;
 
@@ -21,18 +21,18 @@ main :: () {
 
     WANTED_MSAA :: 8;
     // On Linux, we need to pass the MSAA value to create_window
-    my_window = create_window(window_width, window_height, "ck: yet another playground", wanted_msaa = WANTED_MSAA);
+    the_window = create_window(window_width, window_height, "ck: yet another playground", wanted_msaa = WANTED_MSAA);
 
 
     // On other operating systems, the MSAA value needs to be passed to *_create_context, so we
     // need to have an extra step here if you want MSAA.
-    msaa := Ckno.prepare_window(my_window, wanted_msaa = WANTED_MSAA);
+    msaa := Ckno.prepare_window(the_window, wanted_msaa = WANTED_MSAA);
     log("Wanted MSAA: %\nChosen MSAA: %", WANTED_MSAA, msaa);
 
     // Actual render size in pixels can be different from the window dimensions we specified above (for example on high-resolution displays on macOS/iOS).
-    window_width, window_height = Ckno.get_render_dimensions(my_window);
+    window_width, window_height = Ckno.get_render_dimensions(the_window);
 
-    Ckno.set_render_target(my_window, .LEFT_HANDED);
+    Ckno.set_render_target(the_window, .LEFT_HANDED);
 
     success := Ckno.texture_load_from_file(*image_cup, tprint("%/image_cup.jpg", base_dir));
     assert(success);
@@ -47,7 +47,7 @@ main :: () {
         for Input.get_window_resizes() {
             Ckno.update_window(it.window);  // Ckno will do nothing if it doesn't care about this window.
 
-            if it.window == my_window {
+            if it.window == the_window {
                 should_reinit := (it.width != window_width) || (it.height != window_height);
 
                 window_width  = it.width;
@@ -80,11 +80,11 @@ main :: () {
                 if it.window_event_type == {
                   case .MOVED_TO_BACKGROUND;
                     Ckno.disable_window(it.window);
-                    my_window = WT.INVALID_WINDOW;
+                    the_window = WT.INVALID_WINDOW;
 
                   case .MOVED_TO_FOREGROUND;
                     Ckno.enable_window(it.window);
-                    my_window = it.window;
+                    the_window = it.window;
                 }
             }
         }
@@ -206,7 +206,7 @@ draw_one_frame :: () {
     }
 
     Ckno.immediate_flush();
-    Ckno.swap_buffers(my_window);
+    Ckno.swap_buffers(the_window);
 }
 
 my_init_fonts :: () {
