@@ -2,7 +2,7 @@ the_window: Window_Type;
 window_width  : s32 = 1920;
 window_height : s32 = 1080;
 
-image_cup: Ckno.Texture;
+image_cup: Checkno.Texture;
 
 screenshot_index := 0;
 
@@ -26,15 +26,15 @@ main :: () {
 
     // On other operating systems, the MSAA value needs to be passed to *_create_context, so we
     // need to have an extra step here if you want MSAA.
-    msaa := Ckno.prepare_window(the_window, wanted_msaa = WANTED_MSAA);
+    msaa := Checkno.prepare_window(the_window, wanted_msaa = WANTED_MSAA);
     log("Wanted MSAA: %\nChosen MSAA: %", WANTED_MSAA, msaa);
 
     // Actual render size in pixels can be different from the window dimensions we specified above (for example on high-resolution displays on macOS/iOS).
-    window_width, window_height = Ckno.get_render_dimensions(the_window);
+    window_width, window_height = Checkno.get_render_dimensions(the_window);
 
-    Ckno.set_render_target(the_window, .LEFT_HANDED);
+    Checkno.set_render_target(the_window, .LEFT_HANDED);
 
-    success := Ckno.texture_load_from_file(*image_cup, tprint("%/image_cup.jpg", base_dir));
+    success := Checkno.texture_load_from_file(*image_cup, tprint("%/image_cup.jpg", base_dir));
     assert(success);
 
     my_init_fonts();
@@ -45,7 +45,7 @@ main :: () {
         Input.update_window_events();
 
         for Input.get_window_resizes() {
-            Ckno.update_window(it.window);  // Ckno will do nothing if it doesn't care about this window.
+            Checkno.update_window(it.window);  // Checkno will do nothing if it doesn't care about this window.
 
             if it.window == the_window {
                 should_reinit := (it.width != window_width) || (it.height != window_height);
@@ -79,11 +79,11 @@ main :: () {
               case .WINDOW;
                 if it.window_event_type == {
                   case .MOVED_TO_BACKGROUND;
-                    Ckno.disable_window(it.window);
+                    Checkno.disable_window(it.window);
                     the_window = WT.INVALID_WINDOW;
 
                   case .MOVED_TO_FOREGROUND;
-                    Ckno.enable_window(it.window);
+                    Checkno.enable_window(it.window);
                     the_window = it.window;
                 }
             }
@@ -94,7 +94,7 @@ main :: () {
         if want_screenshot {
             screenshot_index += 1;
 
-            // The Ckno API for screenshots makes allowance for screenshots to occur
+            // The Checkno API for screenshots makes allowance for screenshots to occur
             // asynchronously. You call pixel_read_begin to start taking the screenshot,
             // and pixel_read_end to finish it and return the resulting bitmap (if it's
             // not ready yet, pixel_read_end will block until it is). If you want to know
@@ -107,17 +107,17 @@ main :: () {
             // to show the minimal code required to take a screenshot. To be asynchronous,
             // you would issue the read on one frame, then check whether it's done on each
             // subsequent frame, or else launch a thread to do this.
-            async_read := Ckno.pixel_read_begin(null, .RGBA8);
-            bitmap     := Ckno.pixel_read_end(async_read);
+            async_read := Checkno.pixel_read_begin(null, .RGBA8);
+            bitmap     := Checkno.pixel_read_end(async_read);
 
             filename := tprint("screenshot%.png\0", screenshot_index);
 
             #import "stb_image_write";
-            stbi_write_png(filename.data, bitmap.width, bitmap.height, 4, bitmap.data.data, xx (bitmap.width * Ckno.get_image_bytes_per_texel(bitmap.format)));  // Hardcoded to 4 channels because we know we requested .BGRA8 above.
+            stbi_write_png(filename.data, bitmap.width, bitmap.height, 4, bitmap.data.data, xx (bitmap.width * Checkno.get_image_bytes_per_texel(bitmap.format)));  // Hardcoded to 4 channels because we know we requested .BGRA8 above.
 
             want_screenshot = false;
 
-            Ckno.deinit(*bitmap);
+            Checkno.deinit(*bitmap);
         }
 
         sleep_milliseconds(10);
@@ -126,9 +126,9 @@ main :: () {
 }
 
 draw_one_frame :: () {
-    Ckno.clear_render_target(.15, .08, .08, 1);
+    Checkno.clear_render_target(.15, .08, .08, 1);
 
-    Ckno.set_shader_for_color();
+    Checkno.set_shader_for_color();
 
     time := seconds_since_init();
 
@@ -158,7 +158,7 @@ draw_one_frame :: () {
         c2 := Vector4.{0, 0, 1, a};
         c3 := Vector4.{1, 1, 1, a};
 
-        Ckno.immediate_quad(p0, p1, p2, p3, c0, c1, c2, c3);
+        Checkno.immediate_quad(p0, p1, p2, p3, c0, c1, c2, c3);
     }
 
     // Draw some text.
@@ -175,20 +175,20 @@ draw_one_frame :: () {
         color.w = 1;
 
         // Now, to draw the text:
-        text := "Ckno!";
+        text := "Checkno!";
 
-        // We could just call Ckno.draw_text to draw text! But we want to know the width
+        // We could just call Checkno.draw_text to draw text! But we want to know the width
         // so that we can center the text, and to find the width, we have to do all the
         // text layout. So it makes sense just to draw the prepared text after that,
         // so there's a special routine, "draw_prepared_text", that draws the thing
         // you just prepared and got the width of.
 
-        text_width := Ckno.prepare_text(my_font, text);
+        text_width := Checkno.prepare_text(my_font, text);
 
         text_x := (window_width - text_width) / 2;
         text_y := window_height/2 + my_font.character_height/4;
 
-        Ckno.draw_prepared_text(my_font, text_x, text_y, color);
+        Checkno.draw_prepared_text(my_font, text_x, text_y, color);
     }
 
 
@@ -196,35 +196,35 @@ draw_one_frame :: () {
         // Draw the texture test, to make sure
         // it comes out right-side-up.
 
-        Ckno.set_shader_for_images(*image_cup);
-        Ckno.immediate_begin();
+        Checkno.set_shader_for_images(*image_cup);
+        Checkno.immediate_begin();
 
         w := window_height/8.0;
         y0 := cast(float) window_height;
 
-        Ckno.immediate_quad(.{0, y0-w}, .{w, y0-w}, .{w, y0}, .{0, y0});
+        Checkno.immediate_quad(.{0, y0-w}, .{w, y0-w}, .{w, y0}, .{0, y0});
     }
 
-    Ckno.immediate_flush();
-    Ckno.swap_buffers(the_window);
+    Checkno.immediate_flush();
+    Checkno.swap_buffers(the_window);
 }
 
 my_init_fonts :: () {
     // So that we can load our font, set to path of running executable.
-    // @Incomplete: Pack a default font into Ckno.
+    // @Incomplete: Pack a default font into Checkno.
 
     pixel_height := window_height / 24;
 
     // @Cleanup: Don't have path + name be separate.
-    my_font = Ckno.get_font_at_size(base_dir, "OpenSans-BoldItalic.ttf", pixel_height);
+    my_font = Checkno.get_font_at_size(base_dir, "OpenSans-BoldItalic.ttf", pixel_height);
     assert(my_font != null);
 }
 
 base_dir: string;
 
-my_font: *Ckno.Dynamic_Font;
+my_font: *Checkno.Dynamic_Font;
 
-Ckno  :: #import "Ckno";
+Checkno  :: #import "Checkno";
 Input :: #import "Input";
 
 #import "Window_Creation";
