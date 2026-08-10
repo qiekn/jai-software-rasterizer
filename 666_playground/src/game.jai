@@ -224,8 +224,8 @@ base_dir: string;
 
 my_font: *Checkno.Dynamic_Font;
 
-Checkno  :: #import "Checkno";
-Input :: #import "Input";
+Checkno :: #import "Checkno";
+Input   :: #import "Input";
 
 #import "Window_Creation";
 
