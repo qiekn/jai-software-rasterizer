@@ -74,18 +74,6 @@ main :: () {
                 if it.key_pressed && it.key_code == #char " " {  // Press spacebar to take a screenshot.
                     want_screenshot = true;
                 }
-
-                // :AndroidLifeCycle :AndroidWindowSurfaceRecreation
-              case .WINDOW;
-                if it.window_event_type == {
-                  case .MOVED_TO_BACKGROUND;
-                    Checkno.disable_window(it.window);
-                    the_window = WT.INVALID_WINDOW;
-
-                  case .MOVED_TO_FOREGROUND;
-                    Checkno.enable_window(it.window);
-                    the_window = it.window;
-                }
             }
         }
 
