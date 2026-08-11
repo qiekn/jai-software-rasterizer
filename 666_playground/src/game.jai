@@ -6,6 +6,11 @@ image_cup: Checkno.Texture;
 
 screenshot_index := 0;
 
+// ----------------------------------------------------------------------------: load
+
+#load "console.jai";
+
+// ----------------------------------------------------------------------------: entry
 main :: () {
     print("Hello, Sailor!\n"); // We already disable the console, so you can't see this.
 
@@ -98,7 +103,7 @@ main :: () {
             async_read := Checkno.pixel_read_begin(null, .RGBA8);
             bitmap     := Checkno.pixel_read_end(async_read);
 
-            filename := tprint("screenshot%.png\0", screenshot_index);
+            filename := tprint("screenshot_%.png\0", screenshot_index);
 
             #import "stb_image_write";
             stbi_write_png(filename.data, bitmap.width, bitmap.height, 4, bitmap.data.data, xx (bitmap.width * Checkno.get_image_bytes_per_texel(bitmap.format)));  // Hardcoded to 4 channels because we know we requested .BGRA8 above.
