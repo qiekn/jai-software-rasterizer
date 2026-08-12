@@ -8,3 +8,7 @@
 # ignore root path png files
 # but keep png files in subfoler images/ 
 /*.png
+
+# macOS
+*.dSYM
+game
