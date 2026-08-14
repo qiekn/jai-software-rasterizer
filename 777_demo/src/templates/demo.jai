@@ -10,7 +10,6 @@ depth     :: 255;
 num_chans :: 3;
 
 main :: () {
-
     image   := create_image(width, height, num_chans);
 
     for y : 0..width {
