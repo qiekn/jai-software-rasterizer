@@ -185,6 +185,7 @@ present :: () {
 #import "Basic";
 #import "Math";
 #import "File";
+#import "String";
 #import "Window_Creation";
 #import "Input";
 #import "stb_image";

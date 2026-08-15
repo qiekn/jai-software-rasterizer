@@ -28,14 +28,18 @@ load_obj :: (filename: string) -> Mesh, bool {
     }
     defer free(data.data);
 
-    cursor := 0;
-    while cursor < data.count {
-        line_start := cursor;
-        while cursor < data.count && data[cursor] != #char "\n"  cursor += 1;
+    lines := split(data, "\n");
+    defer array_free(lines);
 
-        w : Words;
-        n := split_whitespace(substring(data, line_start, cursor), *w);
-        cursor += 1; // step over the newline
+    for line: lines {
+        w := split(line, " ");
+        defer array_free(w);
+
+        // diablo3_pose.obj writes "vt  0.644 0.154 0.599" with two spaces, which
+        // splits into an empty field. Left in, every uv would parse as 0.
+        n := 0;
+        for w  if it.count { w[n] = it; n += 1; }
+        w.count = n;
 
         if !n continue;
 
@@ -74,75 +78,27 @@ make_vs_input :: (mesh: Mesh, corner: Corner) -> VS_Input {
 
 #scope_file
 
-// Long enough for any line we care about; extra fields are ignored.
-Words :: [8] string;
-
-// Splits on runs of whitespace, because OBJ files routinely write "v  1.0  2.0".
-// A plain split on " " would hand back empty fields for those.
-split_whitespace :: (line: string, out: *Words) -> int {
-    count := 0;
-    i     := 0;
-
-    while i < line.count && count < out.count {
-        while i < line.count && is_space(line[i])   i += 1;
-        start := i;
-        while i < line.count && !is_space(line[i])  i += 1;
-
-        if i > start {
-            out.*[count] = substring(line, start, i);
-            count += 1;
-        }
-    }
-
-    return count;
-}
-
-// One face corner: "12", "12/34", "12/34/56", or "12//56" with the uv omitted.
+// One face corner: "6/1/6", or "6//6" with the uv omitted, or just "6".
 corner :: (word: string) -> Corner {
-    fields : [3] string;
-    count  := 0;
-
-    start := 0;
-    for i: 0 .. word.count {
-        if i != word.count && word[i] != #char "/"  continue;
-
-        if count < fields.count {
-            fields[count] = substring(word, start, i);
-            count += 1;
-        }
-        start = i + 1;
-    }
+    f := split(word, "/");
+    defer array_free(f);
 
     result := Corner.{-1, -1, -1};
-    if count > 0  result.position = obj_index(fields[0]);
-    if count > 1  result.uv       = obj_index(fields[1]);
-    if count > 2  result.normal   = obj_index(fields[2]);
+    if f.count > 0  result.position = obj_index(f[0]);
+    if f.count > 1  result.uv       = obj_index(f[1]);
+    if f.count > 2  result.normal   = obj_index(f[2]);
     return result;
 }
 
 // OBJ indices are 1-based. An empty field means "this stream is not supplied".
 obj_index :: (field: string) -> int {
-    if !field.count return -1;
-
-    value, ok := string_to_float64(field);
+    value, ok := string_to_float(field);
     if !ok return -1;
-
     return cast(int) value - 1;
 }
 
 num :: (word: string) -> float {
-    value, ok := string_to_float64(word);
+    value, ok := string_to_float(word);
     if !ok return 0;
-    return cast(float) value;
-}
-
-is_space :: (c: u8) -> bool {
-    return c == #char " " || c == #char "\t" || c == #char "\r";
-}
-
-substring :: (s: string, start: int, end: int) -> string {
-    result := s;
-    result.data  += start;
-    result.count  = end - start;
-    return result;
+    return value;
 }
