@@ -5,7 +5,7 @@
 // make_image  :: (width: int, height: int, background_color: Vector4) -> PPM_Image
 // free_image  :: (image: *PPM_Image)
 //
-// get_pixel :: (image: *PPM_Image, x: int, y: int) -> Vector4
+// get_pixel   :: (image: *PPM_Image, x: int, y: int) -> Vector4
 // set_pixel   :: (image: *PPM_Image, x: int, y: int, color: Vector4)
 // set_pixel   :: (image: *PPM_Image, pos: Vector2, color: Vector4)
 // clear_color :: (image: *PPM_Image, color: Vector4)
@@ -26,7 +26,7 @@ Vector2Int :: struct {
 }
 
 make_image :: (width: int, height: int) -> PPM_Image {
-    image: PPM_Image;
+    image : PPM_Image = ---;
     image.width  = width;
     image.height = height;
     image.pixels = NewArray(width * height, Vector4); // Caller should release this with free_image.
@@ -39,14 +39,13 @@ make_image :: (width: int, height: int, background_color: Vector4) -> PPM_Image 
     return image;
 }
 
-free_image :: (image: *PPM_Image) {
-    if image.pixels.data {
-        free(image.pixels.data);
+free_image :: (using image: *PPM_Image) {
+    if pixels.data {
+        free(pixels.data);
     }
 
-    image.width = 0;
-    image.height = 0;
-    image.pixels = .{};
+    width, height = 0;
+    pixels = {};
 }
 
 set_pixel :: (image: *PPM_Image, pos: Vector2, color: Vector4) {
@@ -58,17 +57,15 @@ set_pixel :: (image: *PPM_Image, pos: Vector2Int, color: Vector4) {
 }
 
 set_pixel :: (image: *PPM_Image, x: int, y: int, color: Vector4) {
-    if x < 0 || x >= image.width  return;
-    if y < 0 || y >= image.height return;
+    assert(x >= 0 && x < image.width,  "x should be within [%,%), but you provide %", 0, image.width,  x);
+    assert(y >= 0 && y < image.height, "y should be within [%,%), but you provide %", 0, image.height, x);
 
     image.pixels[y * image.width + x] = color;
 }
 
 get_pixel :: (image: *PPM_Image, x: int, y: int) -> Vector4 {
-    assert(x >= 0);
-    assert(x < image.width);
-    assert(y >= 0);
-    assert(y < image.height);
+    assert(x >= 0 && x < image.width,  "x should be within [%,%), but you provide %", 0, image.width,  x);
+    assert(y >= 0 && y < image.height, "y should be within [%,%), but you provide %", 0, image.height, x);
 
     index := y * image.width + x;
     return image.pixels[index];
