@@ -35,36 +35,35 @@ main :: () {
 
     t2 := current_time_monotonic();
 
-    draw_seconds, ok0 := to_float64_seconds(t1 - t0);
-    write_seconds, ok1 := to_float64_seconds(t2 - t1);
-    total_seconds, ok2 := to_float64_seconds(t2 - t0);
+    draw\_seconds := to_float64_seconds(t1 - t0);
+    write_seconds := to_float64_seconds(t2 - t1);
+    total_seconds := to_float64_seconds(t2 - t0);
 
-    if ok0 print("Draw time:  % seconds\n", draw_seconds);
-    if ok1 print("Write time: % seconds\n", write_seconds);
-    if ok2 print("Total time: % seconds\n", total_seconds);
+    print("Draw time:  % seconds\n", draw_seconds);
+    print("Write time: % seconds\n", write_seconds);
+    print("Total time: % seconds\n", total_seconds);
 }
 
 draw_line :: (image: *PPM_Image, a: Vector2Int, b: Vector2Int, color: Vector4) {
-    round_to_int :: (x : float) -> int { return cast(int)(x + 0.5); }
-
-    // If the line is steep, we t ranspose the image
-    steep : bool = abs(a.x - b.x) < abs(a.y - b.y);
+    // If the line is steep, we transpose the image.
+    steep := abs(a.x - b.x) < abs(a.y - b.y);
     if steep {
-        Swap(*a.x, *a.y);
-        Swap(*b.x, *b.y);
+        swap(*a.x, *a.y);
+        swap(*b.x, *b.y);
     }
 
-    // Make sure a-to-b is left-to-right
-    if a.x > b.x then Swap(*a, *b);
+    // Make sure a→b is left→right
+    if a.x > b.x then swap(*a, *b);
 
-    y:= a.y;
-    ierror := 0;
+    y := a.y;
+    ierror : int;
     for x: a.x .. b.x {
         if steep
-            set_pixel(image, y, x, color);
-        else
-            set_pixel(image, x, y, color);
+        then set_pixel(image, y, x, color);
+        else set_pixel(image, x, y, color);
+
         ierror = ierror + 2 * abs(b.y - a.y);
+
         if ierror > b.x - a.x {
             y += ifx b.y > a.y then 1 else -1;
             ierror = ierror - 2 * (b.x - a.x);

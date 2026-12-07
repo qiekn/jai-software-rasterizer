@@ -21,7 +21,8 @@ PPM_Image :: struct {
 }
 
 Vector2Int :: struct {
-    x, y : int;
+    x : int;
+    y : int;
 }
 
 make_image :: (width: int, height: int) -> PPM_Image {
@@ -86,7 +87,7 @@ write_p3 :: (filename: string, image: *PPM_Image) {
     print_to_builder(*builder, "% %\n", image.width, image.height);
     print_to_builder(*builder, "255\n");
 
-    for #v2 < y : 0..image.height-1 {
+    for < y : 0..image.height-1 {
         for x: 0..image.width - 1 {
             r, g, b := to_rgb8(image.pixels[y * image.width + x]);
             print_to_builder(*builder, "% % %\n", r, g, b);
@@ -103,7 +104,7 @@ write_p6 :: (filename: string, image: *PPM_Image) {
     print_to_builder(*builder, "% %\n", image.width, image.height);
     print_to_builder(*builder, "255\n");
 
-    for #v2 < y : 0..image.height - 1 {
+    for < y : 0..image.height - 1 {
         for x: 0..image.width - 1 {
             r, g, b := to_rgb8(image.pixels[y * image.width + x]);
             append(*builder, r);
