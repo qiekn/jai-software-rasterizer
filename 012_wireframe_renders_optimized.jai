@@ -7,7 +7,7 @@ using ppm :: #import "ppm";
 
 // ----------------------------------------------------------------------------: globals
 
-width, height := 256, 256;
+width, height := 256;
 
 // we can use magick.exe to scale and convert to png for beauty
 // magick result.ppm -scale 400% result.png
