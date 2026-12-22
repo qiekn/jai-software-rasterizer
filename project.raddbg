@@ -1,0 +1,25 @@
+// raddbg 0.9.30 project file
+
+type_view:
+{
+  type: "Simp::Bitmap"
+  expr: "bitmap(data.data, width, height)"
+}
+name: Simp
+target:
+{
+  executable: "main.exe"
+  working_directory: ""
+  enabled: 1
+}
+watch_pin:
+{
+  expression: quit
+  source_location: "main.jai:85:7"
+}
+type_view:
+{
+  type: "Math::Vector4"
+  expr: "rows($, x, y, z, w)"
+}
+type_view
