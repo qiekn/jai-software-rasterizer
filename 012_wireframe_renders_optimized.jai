@@ -7,7 +7,7 @@ using ppm :: #import "ppm";
 
 // ----------------------------------------------------------------------------: globals
 
-width, height := 256;
+width, height := 1280, 720;
 
 // we can use magick.exe to scale and convert to png for beauty
 // magick result.ppm -scale 400% result.png
@@ -18,15 +18,22 @@ main :: () {
     image := make_image(width, height, BLACK);
 
     random_seed(69105);
-    count := 1 << 24;
+    // count := 1 << 24;
+    count := cast(int) 1.0e6;
 
     t0 := current_time_monotonic(); // Apollo Time
+
+    temp_sum : Apollo_Time;
 
     for i: 1..count {
         a := Vector2Int.{random_int(width), random_int(height)};
         b := Vector2Int.{random_int(width), random_int(height)};
         color := random_color();
+        temp_t0 := current_time_monotonic();
         draw_line(*image, a, b, color);
+        temp_t1 := current_time_monotonic();
+
+        temp_sum += temp_t1 - temp_t0;
     }
 
     t1 := current_time_monotonic();
@@ -39,9 +46,13 @@ main :: () {
     write_seconds := to_float64_seconds(t2 - t1);
     total_seconds := to_float64_seconds(t2 - t0);
 
+    temp_seconds := to_float64_seconds(temp_sum);
+
     print("Draw time:  % seconds\n", draw_seconds);
     print("Write time: % seconds\n", write_seconds);
     print("Total time: % seconds\n", total_seconds);
+
+    print("Temp results : % seconds\n", temp_seconds);
 }
 
 draw_line :: (image: *PPM_Image, a: Vector2Int, b: Vector2Int, color: Vector4) {
