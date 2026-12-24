@@ -1,27 +1,5 @@
-#import "Basic";
-#import "Rad_Debugger"()(DEBUG);
-
-#import "String";
-#import "Math";
-#import "Input";
-#import "Simp";
-
-#import "File";
-#import "Text_File_Handler";
-
-#load "misc.jai";
-#load "graphics.jai";
-#load "mesh.jai";
-#load "parse_utils.jai";
-#load "game.jai";
-#load "camera.jai";
-#load "shader.jai";
-
-DEBUG :: true;
-
-#import "Window_Creation";
-
 the_window : Window_Type;
+saved_window_info: Saved_Window_Info;
 
 window_width  : s32 = 1920;
 window_height : s32 = 1080;
@@ -32,6 +10,8 @@ bitmap_height : s32 = 1080;
 current_time : Apollo_Time;
 last\  _time : Apollo_Time;
 delta\ _time : float32;
+
+fullscreen := true;
 
 init_debugger :: () {
     rad_mode := qiekn_is_attached();
@@ -78,6 +58,7 @@ main :: () {
         x := cast(int, (w - window_width) * 0.5);
         y := cast(int, (h - window_height) * 0.5);
         the_window = create_window(window_width, window_height, "ck: Render", x, y);
+        if fullscreen toggle_fullscreen(the_window, true, *saved_window_info);
     }
     // prepare_window(the_window, MSAA);
     set_render_target(the_window);
@@ -87,7 +68,7 @@ main :: () {
     // Init
     //
     bitmap_alloc(*bitmap, bitmap_width, bitmap_height, .RGBA8);
-    // clear_pixels(*bitmap);
+    clear_pixels(*bitmap);
     last_time = current_time_monotonic();
 
     init_game();
@@ -98,6 +79,8 @@ main :: () {
         current_time = current_time_monotonic();
         delta_time = cast(float) to_float64_seconds(current_time - last_time);
         last_time = current_time;
+
+        set_window_title(the_window, tprint("ck: Render | % FPS", cast(int, 1 / delta_time)));
 
         // Limit the time step after a pause or a slow frame.
         Clamp(*delta_time, 0, 0.1);
@@ -120,6 +103,11 @@ main :: () {
                 key := it.key_code;
                 if key == {
                     case .ESCAPE; quit = true;
+                    case .F11;
+                        if it.key_pressed {
+                            fullscreen = !fullscreen;
+                            toggle_fullscreen(the_window, fullscreen, *saved_window_info);
+                        }
                 }
             }
         }
@@ -139,7 +127,12 @@ main :: () {
         //
 
         present();
+
+        reset_temporary_storage();
         sleep_milliseconds(10);
+
+        // print("\n\n **** Leak Report: ****\n\n");
+        // report_memory_leaks();
     }
 }
 
@@ -161,3 +154,22 @@ present :: () {
     swap_buffers(the_window);
 }
 
+#import "Basic"()(MEMORY_DEBUGGER=false);
+#import "Rad_Debugger"()(ENABLED=true);
+
+#import "String";
+#import "Math";
+#import "Input";
+#import "Simp";
+
+#import "File";
+#import "Text_File_Handler";
+#import "Window_Creation";
+
+#load "misc.jai";
+#load "graphics.jai";
+#load "mesh.jai";
+#load "parse_utils.jai";
+#load "game.jai";
+#load "camera.jai";
+#load "shader.jai";

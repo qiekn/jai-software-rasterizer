@@ -8,6 +8,8 @@ init_game :: () {
     mesh, loaded = load_mesh("demo.static_mesh");
     assert(loaded, "Unable to load demo.static_mesh.");
     vs_outputs = NewArray(mesh.vertices.count, VS_Output);
+
+    hide_cursor();
 }
 
 update_game :: () {
