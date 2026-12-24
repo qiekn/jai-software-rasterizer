@@ -1,0 +1,58 @@
+Camera :: struct {
+    FLY_SPEED :: 3.0;
+    ROTATION_SPEED :: 0.15;
+    ROTATION_SMOOTHING :: 1.0;
+
+    position := v3.{0, 0, 10};
+    rotation : Quaternion;
+
+    euler_angles : v3;
+
+    #overlay (euler_angles.x) pitch : float;
+    #overlay (euler_angles.y) yaw   : float;
+    #overlay (euler_angles.z) roll  : float;
+
+    fov := 60.0;
+    near_plane := 0.1;
+
+    transform_matrix := Matrix4_Identity;
+
+    view\           _matrix := Matrix4_Identity;
+    projection\     _matrix := Matrix4_Identity;
+    view_projection\_matrix := Matrix4_Identity;
+}
+
+update_camera :: (using camera : *Camera) {
+    // Move
+    move_input : v3 = ---;
+    move_speed := FLY_SPEED;
+    move_input.z = cast(float) is_key_down(#char "S") - cast(float) is_key_down(#char "W");
+    move_input.x = cast(float) is_key_down(#char "D") - cast(float) is_key_down(#char "A");
+    move_input.y = cast(float) is_key_down(#char "E") - cast(float) is_key_down(#char "Q");
+
+    if is_key_down(.SHIFT) move_speed *= 4;
+    if is_key_down(.CTRL)  move_speed *= 0.25;
+    // Rotate (Yaw & Pitch)
+    rotate_input := xy(xx mouse_delta_x, xx -mouse_delta_y) * ROTATION_SPEED;
+    yaw   += to_radian(rotate_input.x);
+    pitch += to_radian(rotate_input.y);
+    pitch = clamp(pitch, to_radian(-80.0), to_radian(80.0));
+
+    yaw\   _quaternion : Quaternion;
+    pitch\ _quaternion : Quaternion;
+    set_from_axis_and_angle(*yaw_quaternion,   v3.{0, -1, 0}, yaw);
+    set_from_axis_and_angle(*pitch_quaternion, v3.{1, 0,  0}, pitch);
+
+    rotation = yaw_quaternion * pitch_quaternion;
+
+    move_input = rotate(unit_vector(move_input), rotation) * move_speed * delta_time;
+    position += move_input;
+
+    transform_matrix = make_translation_matrix4(position) * rotation_matrix(Matrix4, rotation);
+
+    aspect_ratio := cast(float) bitmap_width / bitmap_height;
+
+    success, view\ _matrix=  := inverse(transform_matrix);
+    projection\    _matrix   = make_projection_matrix(to_radian(fov), aspect_ratio, near_plane, 1000.0);
+    view_projection_matrix   = projection_matrix * view_matrix;
+}

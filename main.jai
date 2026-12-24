@@ -7,9 +7,15 @@
 #import "Simp";
 
 #import "File";
+#import "Text_File_Handler";
 
 #load "misc.jai";
 #load "graphics.jai";
+#load "mesh.jai";
+#load "parse_utils.jai";
+#load "game.jai";
+#load "camera.jai";
+#load "shader.jai";
 
 DEBUG :: true;
 
@@ -20,8 +26,12 @@ the_window : Window_Type;
 window_width  : s32 = 1920;
 window_height : s32 = 1080;
 
-bitmap_width  : s32 = 512;
-bitmap_height : s32 = 512;
+bitmap_width  : s32 = 1080;
+bitmap_height : s32 = 1080;
+
+current_time : Apollo_Time;
+last\  _time : Apollo_Time;
+delta\ _time : float32;
 
 init_debugger :: () {
     rad_mode := qiekn_is_attached();
@@ -40,10 +50,14 @@ init_debugger :: () {
 
 // ----------------------------------------------------------------------------: global data
 
-bitmap: Bitmap;
+bitmap       : Bitmap;
+depth_buffer : Bitmap;
+
+shader : MyShader;
 texture: Texture;
 MSAA :: 8;
 
+camera : Camera;
 // ----------------------------------------------------------------------------: entry
 
 main :: () {
@@ -57,32 +71,46 @@ main :: () {
         Windows.timeBeginPeriod(1);
     }
 
-    // @HACK
-
     {
+
         w := 3840;
         h := 2160;
-        x:= cast(int, (w - window_width) * 0.5);
-        y:= cast(int, (h - window_height) * 0.3);
+        x := cast(int, (w - window_width) * 0.5);
+        y := cast(int, (h - window_height) * 0.5);
         the_window = create_window(window_width, window_height, "ck: Render", x, y);
     }
     // prepare_window(the_window, MSAA);
     set_render_target(the_window);
+    window_width, window_height = get_render_dimensions(the_window);
 
     //
     // Init
     //
     bitmap_alloc(*bitmap, bitmap_width, bitmap_height, .RGBA8);
-    clear_pixels(*bitmap);
+    // clear_pixels(*bitmap);
+    last_time = current_time_monotonic();
+
+    init_game();
+    init_shader();
 
     quit := false;
     while !quit {
+        current_time = current_time_monotonic();
+        delta_time = cast(float) to_float64_seconds(current_time - last_time);
+        last_time = current_time;
+
+        // Limit the time step after a pause or a slow frame.
+        Clamp(*delta_time, 0, 0.1);
         //
         // Input
         //
         update_window_events();
         for get_window_resizes() {
             update_window(it.window);
+            if it.window == the_window {
+                window_width  = it.width;
+                window_height = it.height;
+            }
         }
 
         for events_this_frame {
@@ -99,27 +127,20 @@ main :: () {
         //
         // Update
         //
+        update_game();
 
         //
         // Render
         //
-
-        render();
+        render_game();
 
         //
         // Present
         //
 
         present();
+        sleep_milliseconds(10);
     }
-}
-
-render :: () {
-    a := v2int.{0,0};
-    b := v2int.{500, 0};
-    c := v2int.{250, 2};
-    triangle := make_triangle(a, b, c);
-    draw_triangle(triangle, v4.{0,1,0,1});
 }
 
 present :: () {

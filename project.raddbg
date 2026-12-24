@@ -22,4 +22,8 @@ type_view:
   type: "Math::Vector4"
   expr: "rows($, x, y, z, w)"
 }
-type_view
+type_view:
+{
+  type: "Math::Vector3"
+  expr: "rows($, x, y, z)"
+}

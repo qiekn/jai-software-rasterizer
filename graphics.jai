@@ -1,4 +1,7 @@
 set_pixel :: (using bitmap: *Bitmap, x: int, y: int, color: v4) {
+    if x < 0 || x >= width  return;
+    if y < 0 || y >= height return;
+
     bpp := get_image_bytes_per_texel(format);
     index := (x + width * (height - 1 - y)) * bpp;
 
@@ -14,10 +17,10 @@ set_pixel :: (using bitmap: *Bitmap, x: int, y: int, color: v4) {
     data[index+3] = a;
 }
 
-clear_pixels :: (using bitmap: *Bitmap) {
+clear_pixels :: (using bitmap: *Bitmap, color := v4.{0.05, 0.05, 0.05, 1}) {
     for y: 0..height-1 {
         for x : 0..width-1 {
-            set_pixel(bitmap, x, y, MAGENTA);
+            set_pixel(bitmap, x, y, color);
         }
     }
 }
@@ -56,12 +59,33 @@ AABB :: struct {
     y_min, y_max : int;
 }
 
+SUB_BITS :: 8;
+SUB_STEP :: 1 << 8;
+SUB_MASK :: SUB_STEP - 1;
+
 draw_triangle :: (triangle : Triangle, color : v4) {
+    if cross_sign(triangle.b - triangle.a, triangle.c - triangle.a) == 0 return;
+
     using aabb := get_aabb(triangle);
-    for y : y_min..y_max {
-        for x : x_min..x_max {
-            if point_in_triangle2d({x, y}, triangle) then set_pixel(*bitmap, x, y, color);
+
+    x_min = max(x_min, 0);
+    y_min = max(y_min, 0);
+    x_max = min(x_max, bitmap_width * SUB_STEP);
+    y_max = min(y_max, bitmap_height * SUB_STEP);
+
+    x_min = (x_min + SUB_MASK) &~ SUB_MASK;
+    y_min = (y_min + SUB_MASK) &~ SUB_MASK;
+
+    y := y_min;
+    while y < y_max {
+        x := x_min;
+        while x < x_max {
+            if point_in_triangle2d({x, y}, triangle) {
+                set_pixel(*bitmap, x >> SUB_BITS, y >> SUB_BITS, color);
+            }
+            x += SUB_STEP;
         }
+        y += SUB_STEP;
     }
 }
 
@@ -81,7 +105,7 @@ point_in_triangle2d :: (using p : v2int, using triangle : Triangle) -> bool {
     s2 := cross_sign(CA, CP);
 
     all_postive := s0 >= 0 && s1 >= 0 && s2 >= 0;
-    all_negtive := s0 < 0 && s1 < 0 && s2 < 0;
+    all_negtive := s0 <= 0 && s1 <= 0 && s2 <= 0;
 
     return all_postive || all_negtive;
 }
