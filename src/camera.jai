@@ -13,7 +13,7 @@ Camera :: struct {
     #overlay (euler_angles.z) roll  : float;
 
     fov := 60.0;
-    near_plane := 0.1;
+    near_plane := 0.001;
 
     transform_matrix := Matrix4_Identity;
 
@@ -53,6 +53,29 @@ update_camera :: (using camera : *Camera) {
     aspect_ratio := cast(float) bitmap_width / bitmap_height;
 
     success, view\ _matrix=  := inverse(transform_matrix);
-    projection\    _matrix   = make_projection_matrix(to_radian(fov), aspect_ratio, near_plane, 1000.0);
+    projection\    _matrix   = my_projection_matrix(to_radian(fov), aspect_ratio, near_plane, 1000.0);
     view_projection_matrix   = projection_matrix * view_matrix;
 }
+
+
+
+my_projection_matrix :: (fov_vertical : float, aspect_ratio_horizontal_over_vertical : float, z_near : float, z_far : float, x_offset: float = 0, y_offset : float = 0) -> Matrix4 {
+    tan_theta := tan(fov_vertical * 0.5);
+    cot_theta := 1 / tan_theta;
+
+    n := -z_near;
+    f := -z_far;
+
+    using result : Matrix4;
+    _11 = cot_theta / aspect_ratio_horizontal_over_vertical;
+    _22 = cot_theta;
+    _33 = (n + f) / (n - f);
+
+    _43 = -1;
+    _44 = - 2 * n * f / (n - f);
+
+    _31 = x_offset;
+    _32 = y_offset;
+    return result;
+}
+

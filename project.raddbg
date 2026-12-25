@@ -8,7 +8,7 @@ type_view:
 name: Simp
 target:
 {
-  executable: "main.exe"
+  executable: "run_tree/renderer.exe"
   working_directory: ""
   enabled: 1
 }

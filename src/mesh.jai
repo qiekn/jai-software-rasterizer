@@ -23,8 +23,6 @@ load_mesh :: (name : string) -> Mesh, bool {
     start_file(*handler, path_filename(name), fullname, optional=false);
     if handler.failed return mesh, false;
 
-    assert(handler.version == 1);
-
     vertex_count   = parse_ident_int(*handler, "vertex_count");
     triangle_count = parse_ident_int(*handler, "triangle_count");
 
@@ -39,6 +37,8 @@ load_mesh :: (name : string) -> Mesh, bool {
 
     for * vertices {
         it.position = parse_v3(*handler);
+        if handler.version == 2 then
+        it.color    = parse_v4(*handler);
         it.normal   = parse_v3(*handler);
         it.uv0      = parse_v2(*handler);
         _           = parse_v3(*handler); // weights

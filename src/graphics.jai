@@ -35,6 +35,14 @@ Triangle :: struct {
     #overlay (ax) a : v2int;
     #overlay (bx) b : v2int;
     #overlay (cx) c : v2int;
+
+    a_inverse_w : float;
+    b_inverse_w : float;
+    c_inverse_w : float;
+
+    a_color : v4;
+    b_color : v4;
+    c_color : v4;
 }
 
 make_triangle :: (a: v2int, b: v2int, c: v2int) -> Triangle {
@@ -65,8 +73,27 @@ draw_triangle :: (using triangle : Triangle, color : v4) {
     while y < y_max {
         x := x_min;
         while x < x_max {
-            if point_in_triangle2d({x + SUB_HALF, y + SUB_HALF}, triangle) {
-                set_pixel(*bitmap, x >> SUB_BITS, y >> SUB_BITS, color);
+            p := v2int.{x + SUB_HALF, y + SUB_HALF};
+            if point_in_triangle2d(p, triangle) {
+                // Fragment shader
+                pixel_color : v4;
+
+                pab\ _area := cross(a-p, b-p) * 0.5;
+                pbc\ _area := cross(b-p, c-p) * 0.5;
+                pca\ _area := cross(c-p, a-p) * 0.5;
+                total_area := cross(b-a, c-a) * 0.5;
+
+                alpha := pbc_area / total_area;
+                beta  := pca_area / total_area;
+                gamma := pab_area / total_area;
+
+                w := 1.0 / (alpha * a_inverse_w + beta * b_inverse_w + gamma * c_inverse_w);
+
+                pixel_color = w * (alpha * a_color * a_inverse_w +
+                                    beta * b_color * b_inverse_w +
+                                   gamma * c_color * c_inverse_w);
+
+                set_pixel(*bitmap, x >> SUB_BITS, y >> SUB_BITS, pixel_color);
             }
             x += SUB_STEP;
         }

@@ -1,15 +1,30 @@
 #!/bin/env jai
 
-OUTPUT_NAME :: "render";
+OUTPUT_NAME :: "renderer";
 OUTPUT_PATH :: "run_tree";
+
+auto_run := false;
+release := false;
 
 #run {
     w := compiler_create_workspace("Target Program");
 
     options := get_build_options(w);
+    args := options.compile_time_command_line;
+    for args {
+        if it == {
+            case "-debug"; release = false;
+            case "-o"; #through;
+            case "-release"; release = true;
+        }
+    }
+
     options.output_executable_name = OUTPUT_NAME;
-    options.output_path            = OUTPUT_PATH;
-    options.text_output_flags      = 0;
+    options.output_path = OUTPUT_PATH;
+    options.text_output_flags = 0;
+    if release set_optimization(*options, .OPTIMIZED);
+    else options.backend = .X64;
+
     set_build_options(options, w);
 
     compiler_begin_intercept(w);
@@ -25,6 +40,10 @@ message_loop :: () {
         message := compiler_wait_for_message();
         if message.kind == {
             case .COMPLETE;
+                msg := cast(*Message_Complete) message;
+                if msg.error_code == .NONE {
+                    if auto_run run_command("./run_tree/renderer.exe");
+                }
                 break;
         }
     }
@@ -32,3 +51,4 @@ message_loop :: () {
 
 #import "Compiler";
 #import "Basic";
+#import "Process";
