@@ -3,7 +3,7 @@ Camera :: struct {
     ROTATION_SPEED :: 0.15;
     ROTATION_SMOOTHING :: 1.0;
 
-    position := v3.{0, 0, 10};
+    position := v3.{-10, 0, 0};
     rotation : Quaternion;
 
     euler_angles : v3;
@@ -13,7 +13,7 @@ Camera :: struct {
     #overlay (euler_angles.z) roll  : float;
 
     fov := 60.0;
-    near_plane := 0.001;
+    near_plane := 0.1;
 
     transform_matrix := Matrix4_Identity;
 
@@ -26,9 +26,9 @@ update_camera :: (using camera : *Camera) {
     // Move
     move_input : v3 = ---;
     move_speed := FLY_SPEED;
-    move_input.z = cast(float) is_key_down(#char "S") - cast(float) is_key_down(#char "W");
-    move_input.x = cast(float) is_key_down(#char "D") - cast(float) is_key_down(#char "A");
-    move_input.y = cast(float) is_key_down(#char "E") - cast(float) is_key_down(#char "Q");
+    move_input.x = cast(float) is_key_down(#char "W") - cast(float) is_key_down(#char "S");
+    move_input.y = cast(float) is_key_down(#char "A") - cast(float) is_key_down(#char "D");
+    move_input.z = cast(float) is_key_down(#char "E") - cast(float) is_key_down(#char "Q");
 
     if is_key_down(.SHIFT) move_speed *= 4;
     if is_key_down(.CTRL)  move_speed *= 0.25;
@@ -40,8 +40,8 @@ update_camera :: (using camera : *Camera) {
 
     yaw\   _quaternion : Quaternion;
     pitch\ _quaternion : Quaternion;
-    set_from_axis_and_angle(*yaw_quaternion,   v3.{0, -1, 0}, yaw);
-    set_from_axis_and_angle(*pitch_quaternion, v3.{1, 0,  0}, pitch);
+    set_from_axis_and_angle(*yaw_quaternion,   down, yaw);
+    set_from_axis_and_angle(*pitch_quaternion, right, pitch);
 
     rotation = yaw_quaternion * pitch_quaternion;
 
@@ -53,12 +53,35 @@ update_camera :: (using camera : *Camera) {
     aspect_ratio := cast(float) bitmap_width / bitmap_height;
 
     success, view\ _matrix=  := inverse(transform_matrix);
-    projection\    _matrix   = my_projection_matrix(to_radian(fov), aspect_ratio, near_plane, 1000.0);
+    projection\    _matrix   = x_forward_projection_matrix(to_radian(fov), aspect_ratio, near_plane, 1000.0);
     view_projection_matrix   = projection_matrix * view_matrix;
 }
 
 
+// x-forward, inf-reverse-x, depth [1, 0]
+x_forward_projection_matrix :: (fov_vertical : float, aspect_ratio_horizontal_over_vertical : float, x_near : float, x_far : float, y_offset: float = 0, z_offset : float = 0) -> Matrix4 {
+    tan_theta := tan(fov_vertical * 0.5);
+    cot_theta := 1 / tan_theta;
 
+    n := x_near;
+    f := x_far;
+
+    using result : Matrix4;
+
+    // y, z
+    _22 = cot_theta / aspect_ratio_horizontal_over_vertical;
+    _33 = cot_theta;
+
+    // x (depth) , Inf Reverse-X
+    _14 = n;
+
+    // w
+    _41 = 1;
+
+    return result;
+}
+
+// z-forward
 my_projection_matrix :: (fov_vertical : float, aspect_ratio_horizontal_over_vertical : float, z_near : float, z_far : float, x_offset: float = 0, y_offset : float = 0) -> Matrix4 {
     tan_theta := tan(fov_vertical * 0.5);
     cot_theta := 1 / tan_theta;

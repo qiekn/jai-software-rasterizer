@@ -27,29 +27,32 @@ operator - :: (a: v2int, b: v2int) -> v2int {
     return {a.x - b.x, a.y - b.y};
 }
 
+Triangle_Vertex :: struct {
+    position: v2int;
+
+    inverse_w: float;
+    color: v4;
+    clip_x: float;
+}
+
 Triangle :: struct {
-    ax, ay : int;
-    bx, by : int;
-    cx, cy : int;
+    #overlay (a.position.x) ax : int;
+    #overlay (a.position.y) ay : int;
+    #overlay (b.position.x) bx : int;
+    #overlay (b.position.y) by : int;
+    #overlay (c.position.x) cx : int;
+    #overlay (c.position.y) cy : int;
 
-    #overlay (ax) a : v2int;
-    #overlay (bx) b : v2int;
-    #overlay (cx) c : v2int;
-
-    a_inverse_w : float;
-    b_inverse_w : float;
-    c_inverse_w : float;
-
-    a_color : v4;
-    b_color : v4;
-    c_color : v4;
+    a : Triangle_Vertex;
+    b : Triangle_Vertex;
+    c : Triangle_Vertex;
 }
 
 make_triangle :: (a: v2int, b: v2int, c: v2int) -> Triangle {
-    triangle : Triangle = ---;
-    triangle.a = a;
-    triangle.b = b;
-    triangle.c = c;
+    triangle : Triangle;
+    triangle.a.position = a;
+    triangle.b.position = b;
+    triangle.c.position = c;
     return triangle;
 }
 
@@ -65,6 +68,8 @@ SUB_HALF :: SUB_STEP / 2;
 
 draw_triangle :: (using triangle : Triangle, color : v4) {
     using aabb := get_aabb(triangle);
+    total_area := cross(b.position-a.position, c.position-a.position) * 0.5;
+    if total_area == 0 return;
 
     x_min = (x_min + SUB_MASK) &~ SUB_MASK;
     y_min = (y_min + SUB_MASK) &~ SUB_MASK;
@@ -78,20 +83,43 @@ draw_triangle :: (using triangle : Triangle, color : v4) {
                 // Fragment shader
                 pixel_color : v4;
 
-                pab\ _area := cross(a-p, b-p) * 0.5;
-                pbc\ _area := cross(b-p, c-p) * 0.5;
-                pca\ _area := cross(c-p, a-p) * 0.5;
-                total_area := cross(b-a, c-a) * 0.5;
+                pab\ _area := cross(a.position-p, b.position-p) * 0.5;
+                pbc\ _area := cross(b.position-p, c.position-p) * 0.5;
+                pca\ _area := cross(c.position-p, a.position-p) * 0.5;
 
                 alpha := pbc_area / total_area;
                 beta  := pca_area / total_area;
                 gamma := pab_area / total_area;
 
-                w := 1.0 / (alpha * a_inverse_w + beta * b_inverse_w + gamma * c_inverse_w);
+                wa := alpha * a.inverse_w;
+                wb :=  beta * b.inverse_w;
+                wc := gamma * c.inverse_w;
 
-                pixel_color = w * (alpha * a_color * a_inverse_w +
-                                    beta * b_color * b_inverse_w +
-                                   gamma * c_color * c_inverse_w);
+                w := 1.0 / (wa + wb + wc);
+
+                wa *= w;
+                wb *= w;
+                wc *= w;
+
+                // interploate :: (property : $T) -> T{
+                //     result := w * (alpha * a.pro * a.inverse_w + beta * b.%1 * b.iverse_w + gamma * c.%1 * c.inverse_w)", property);
+                // }
+
+                {
+                    // clip_x already contains x / w; interpolate it in screen space.
+                    depth := a.clip_x * alpha + b.clip_x * beta + c.clip_x * gamma;
+                    pixel_x := x >> SUB_BITS;
+                    pixel_y := y >> SUB_BITS;
+                    index := bitmap_width * (bitmap_height - 1 - pixel_y) + pixel_x;
+                    if depth > depth_buffer[index] {
+                        depth_buffer[index] = depth;
+                    } else {
+                        x += SUB_STEP;
+                        continue;
+                    }
+                }
+
+                pixel_color = wa * a.color + wb * b.color + wc * c.color;
                 set_pixel(*bitmap, x >> SUB_BITS, y >> SUB_BITS, pixel_color);
             }
             x += SUB_STEP;
@@ -100,8 +128,12 @@ draw_triangle :: (using triangle : Triangle, color : v4) {
     }
 }
 
-point_in_triangle2d :: (using p : v2int, using triangle : Triangle) -> bool {
+point_in_triangle2d :: (using p : v2int, triangle : Triangle) -> bool {
     result : bool;
+
+    a := triangle.a.position;
+    b := triangle.b.position;
+    c := triangle.c.position;
 
     AB := b - a;
     BC := c - b;
@@ -141,4 +173,8 @@ get_aabb :: (using triangle : Triangle) -> AABB {
 //  |ay   by|
 cross :: (a : v2int, b : v2int) -> int {
     return a.x * b.y - b.x * a.y;
+}
+
+clear_depth_buffer :: (buf : [] float) {
+    memset(buf.data, 0, buf.count * size_of(float));
 }

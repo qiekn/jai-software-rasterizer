@@ -2,6 +2,14 @@ v2 :: Vector2;
 v3 :: Vector3;
 v4 :: Vector4;
 
+up      :: v3.{ 0,  0,  1};
+down    :: v3.{ 0,  0, -1};
+left    :: v3.{ 0,  1,  0};
+right   :: v3.{ 0, -1,  0};
+forward :: v3.{ 1,  0,  0};
+back    :: v3.{-1,  0,  0};
+
+
 WHITE :: v4.{1,1,1,1};
 MAGENTA :: v4.{1,0,1,1};
 RED :: v4.{1,0,0,1};
@@ -60,9 +68,10 @@ to_u8 :: (x: float) -> u8 {
 
 random_color :: () -> v4 {
     return {
+        // random_get_zero_to_one(),
+        0,
         random_get_zero_to_one(),
-        random_get_zero_to_one(),
-        random_get_zero_to_one(),
+        0.5 * random_get_zero_to_one(),
         1
     };
 }

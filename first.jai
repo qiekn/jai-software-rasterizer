@@ -3,7 +3,7 @@
 OUTPUT_NAME :: "renderer";
 OUTPUT_PATH :: "run_tree";
 
-auto_run := true;
+auto_run := false;
 release := false;
 
 #run {
@@ -13,9 +13,11 @@ release := false;
     args := options.compile_time_command_line;
     for args {
         if it == {
-            case "-debug"; release = false;
-            case "-o"; #through;
-            case "-release"; release = true;
+            case "debug"; release = false;
+            case "o"; #through;
+            case "release"; release = true;
+            case "autorun"; #through;
+            case "run"; auto_run = true;
         }
     }
 

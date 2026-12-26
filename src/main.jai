@@ -31,7 +31,7 @@ init_debugger :: () {
 // ----------------------------------------------------------------------------: global data
 
 bitmap       : Bitmap;
-depth_buffer : Bitmap;
+depth_buffer : [] float32;
 
 shader : MyShader;
 texture: Texture;
@@ -68,6 +68,7 @@ main :: () {
     // Init
     //
     bitmap_alloc(*bitmap, bitmap_width, bitmap_height, .RGBA8);
+    depth_buffer = NewArray(bitmap_width * bitmap_height, float);
     clear_pixels(*bitmap);
     last_time = current_time_monotonic();
 
@@ -107,6 +108,23 @@ main :: () {
                         if it.key_pressed {
                             fullscreen = !fullscreen;
                             toggle_fullscreen(the_window, fullscreen, *saved_window_info);
+                        }
+                    case #char "S";
+                        if it.shift_pressed && it.ctrl_pressed && it.key_pressed {
+                            // Save file timemark
+                            time := current_time_consensus();
+                            using calendar_time := to_calendar(time);
+
+                            month := calendar_time.month_starting_at_0;
+                            month = clamp(month, 0, 11);
+
+                            Clock :: (x: Any) -> FormatInt {
+                                return formatInt(x, minimum_digits=2);
+                            }
+
+                            time_string := tprint("%-%-%_%-%-%", year, month, day_of_month_starting_at_0+1, Clock(hour), Clock(minute), Clock(second));
+
+                            bitmap_save(*bitmap, tprint("screenshots_%.png", time_string));
                         }
                 }
             }
