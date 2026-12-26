@@ -72,7 +72,7 @@ my_projection_matrix :: (fov_vertical : float, aspect_ratio_horizontal_over_vert
     _33 = (n + f) / (n - f);
 
     _43 = -1;
-    _44 = - 2 * n * f / (n - f);
+    _34 = - 2 * n * f / (n - f);
 
     _31 = x_offset;
     _32 = y_offset;
