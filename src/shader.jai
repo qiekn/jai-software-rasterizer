@@ -27,8 +27,8 @@ vertex_pass :: (vertex : VS_Input) -> VS_Output{
     pos := make_vector4(vertex.position, 1.0);
 
     result.position = camera.view_projection_matrix * model_matrix * pos;
-    result.color    = vertex.color;
     result.uv       = vertex.uv0;
+    result.color    = vertex.color;
 
     return result;
 }

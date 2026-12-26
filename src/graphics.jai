@@ -92,7 +92,6 @@ draw_triangle :: (using triangle : Triangle, color : v4) {
                 pixel_color = w * (alpha * a_color * a_inverse_w +
                                     beta * b_color * b_inverse_w +
                                    gamma * c_color * c_inverse_w);
-
                 set_pixel(*bitmap, x >> SUB_BITS, y >> SUB_BITS, pixel_color);
             }
             x += SUB_STEP;

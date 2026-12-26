@@ -3,7 +3,7 @@
 OUTPUT_NAME :: "renderer";
 OUTPUT_PATH :: "run_tree";
 
-auto_run := false;
+auto_run := true;
 release := false;
 
 #run {

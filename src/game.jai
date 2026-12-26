@@ -1,3 +1,4 @@
+USE_RANDOM_COLOR :: true;
 mesh : Mesh;
 
 model_matrix := Matrix4_Identity;
@@ -5,8 +6,15 @@ vs_outputs : [] VS_Output;
 
 init_game :: () {
     loaded : bool;
-    mesh, loaded = load_mesh("demo.static_mesh");
+    mesh, loaded = load_mesh("thinker.static_mesh");
     assert(loaded, "Unable to load demo.static_mesh.");
+
+    {
+        rotation_quaternion : Quaternion;
+        set_from_axis_and_angle(*rotation_quaternion, {1, 0, 0}, to_radian(-90.0));
+        scale_matrix := make_scale_matrix4({0.1, 0.1, 0.1});
+        model_matrix = scale_matrix * rotation_matrix(Matrix4, rotation_quaternion);
+    }
     vs_outputs = NewArray(mesh.vertices.count, VS_Output);
 
     hide_cursor();

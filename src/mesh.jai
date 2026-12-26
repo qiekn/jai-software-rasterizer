@@ -37,12 +37,17 @@ load_mesh :: (name : string) -> Mesh, bool {
 
     for * vertices {
         it.position = parse_v3(*handler);
-        if handler.version == 2 then
-        it.color    = parse_v4(*handler);
-        it.normal   = parse_v3(*handler);
-        it.uv0      = parse_v2(*handler);
-        _           = parse_v3(*handler); // weights
-        _           = parse_v4(*handler); // joints
+        #if USE_RANDOM_COLOR {
+            it.color = random_color();
+            if handler.version == 2 then consume_next_line(*handler);
+        } else {
+            if handler.version == 2 then it.color = parse_v4(*handler);
+        }
+
+        it.normal = parse_v3(*handler);
+        it.uv0 = parse_v2(*handler);
+        _ = parse_v3(*handler); // weights
+        _ = parse_v4(*handler); // joints
     }
 
     // Parse Indices

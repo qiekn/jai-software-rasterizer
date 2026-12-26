@@ -137,7 +137,7 @@ main :: () {
 }
 
 present :: () {
-    clear_render_target(0,1,1,1);
+    clear_render_target(0.02, 0.15, 0.15, 1);
 
     texture_load_from_bitmap(*texture, *bitmap);
 
@@ -161,6 +161,7 @@ present :: () {
 #import "Math";
 #import "Input";
 #import "Simp";
+#import "Random";
 
 #import "File";
 #import "Text_File_Handler";

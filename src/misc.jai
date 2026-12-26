@@ -4,6 +4,7 @@ v4 :: Vector4;
 
 WHITE :: v4.{1,1,1,1};
 MAGENTA :: v4.{1,0,1,1};
+RED :: v4.{1,0,0,1};
 
 RGBA8 :: struct {
     r, g, b, a: u8;
@@ -49,4 +50,19 @@ hide_cursor :: inline () {
     } else {
         // @Todo!
     }
+}
+
+to_u8 :: (x: float) -> u8 {
+    input := x;
+    Clamp(*input, 0.0, 1.0);
+    return cast(u8, input * 255.999);
+}
+
+random_color :: () -> v4 {
+    return {
+        random_get_zero_to_one(),
+        random_get_zero_to_one(),
+        random_get_zero_to_one(),
+        1
+    };
 }
