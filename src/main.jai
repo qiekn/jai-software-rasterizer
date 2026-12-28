@@ -109,6 +109,7 @@ main :: () {
                             fullscreen = !fullscreen;
                             toggle_fullscreen(the_window, fullscreen, *saved_window_info);
                         }
+                    case .F12; #through;
                     case #char "S";
                         if it.shift_pressed && it.ctrl_pressed && it.key_pressed {
                             // Save file timemark
