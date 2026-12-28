@@ -4,8 +4,9 @@ saved_window_info: Saved_Window_Info;
 window_width  : s32 = 1920;
 window_height : s32 = 1080;
 
-bitmap_width  : s32 = 1080;
-bitmap_height : s32 = 1080;
+bitmap_width  : s32 = 1000;
+bitmap_height : s32 = 1000;
+bitmap_scale  := 1;
 
 current_time : Apollo_Time;
 last\  _time : Apollo_Time;
@@ -114,6 +115,8 @@ main :: () {
                         if it.shift_pressed && it.ctrl_pressed && it.key_pressed {
                             take_a_screenshot();
                         }
+                    case #char "1"; bitmap_scale = 1;
+                    case #char "2"; bitmap_scale = 2;
                 }
             }
         }
@@ -148,9 +151,15 @@ present :: () {
     texture_load_from_bitmap(*texture, *bitmap);
 
     immediate_begin();
+    #import "GL";
+
+    glBindTexture(GL_TEXTURE_2D, texture.gl_handle);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
     set_shader_for_images(*texture);
     {
-        size := min(bitmap_width, bitmap_height);
+        size := bitmap_scale * min(bitmap_width, bitmap_height);
         w, h := size;
         x := (window_width - w) * 0.5;
         y := (window_height - h) * 0.5;
