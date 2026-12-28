@@ -109,23 +109,10 @@ main :: () {
                             fullscreen = !fullscreen;
                             toggle_fullscreen(the_window, fullscreen, *saved_window_info);
                         }
-                    case .F12; #through;
+                    case .F12; take_a_screenshot();
                     case #char "S";
                         if it.shift_pressed && it.ctrl_pressed && it.key_pressed {
-                            // Save file timemark
-                            time := current_time_consensus();
-                            using calendar_time := to_calendar(time);
-
-                            month := calendar_time.month_starting_at_0;
-                            month = clamp(month, 0, 11);
-
-                            Clock :: (x: Any) -> FormatInt {
-                                return formatInt(x, minimum_digits=2);
-                            }
-
-                            time_string := tprint("%-%-%_%-%-%", year, month, day_of_month_starting_at_0+1, Clock(hour), Clock(minute), Clock(second));
-
-                            bitmap_save(*bitmap, tprint("screenshots_%.png", time_string));
+                            take_a_screenshot();
                         }
                 }
             }
@@ -171,6 +158,23 @@ present :: () {
     }
     immediate_flush();
     swap_buffers(the_window);
+}
+
+take_a_screenshot :: () {
+    // Save file timemark
+    time := current_time_consensus();
+    using calendar_time := to_calendar(time);
+
+    month := calendar_time.month_starting_at_0;
+    month = clamp(month, 0, 11);
+
+    Clock :: (x: Any) -> FormatInt {
+        return formatInt(x, minimum_digits=2);
+    }
+
+    time_string := tprint("%-%-%_%-%-%", year, month, day_of_month_starting_at_0+1, Clock(hour), Clock(minute), Clock(second));
+
+    bitmap_save(*bitmap, tprint("screenshots_%.png", time_string));
 }
 
 #import "Basic"()(MEMORY_DEBUGGER=false);
