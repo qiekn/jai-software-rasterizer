@@ -27,12 +27,12 @@ operator - :: (a: v2int, b: v2int) -> v2int {
     return {a.x - b.x, a.y - b.y};
 }
 
-Triangle_Vertex :: struct {
+Raster_Vertex :: struct {
     position: v2int;
+    using varyings : Varyings;
 
-    inverse_w: float;
-    color: v4;
-    clip_x: float;
+    inverse_w : float;
+    depth    : float;
 }
 
 Triangle :: struct {
@@ -43,16 +43,41 @@ Triangle :: struct {
     #overlay (c.position.x) cx : int;
     #overlay (c.position.y) cy : int;
 
-    a : Triangle_Vertex;
-    b : Triangle_Vertex;
-    c : Triangle_Vertex;
+    a : Raster_Vertex;
+    b : Raster_Vertex;
+    c : Raster_Vertex;
 }
 
-make_triangle :: (a: v2int, b: v2int, c: v2int) -> Triangle {
+make_raster_vertex :: (v: VS_Output) -> Raster_Vertex {
+    result : Raster_Vertex;
+
+    clip := v.position;
+
+    inverse_w := 1.0 / clip.w;
+
+    // Perspective divide
+    ndc := clip.xyz * inverse_w;
+
+    // x-forward, view space y is left, z is up
+    x := 0.5 * (-ndc.y) + 0.5;
+    y := 0.5 * ( ndc.z) + 0.5;
+
+    // Subpixel precision
+    result.position.x = cast(int, x * bitmap_width  * SUB_STEP);
+    result.position.y = cast(int, y * bitmap_height * SUB_STEP);
+
+    result.depth     = ndc.x;
+    result.inverse_w = inverse_w;
+    result.varyings  = v.varyings;
+
+    return result;
+}
+
+make_triangle :: (a: VS_Output, b: VS_Output, c: VS_Output) -> Triangle {
     triangle : Triangle;
-    triangle.a.position = a;
-    triangle.b.position = b;
-    triangle.c.position = c;
+    triangle.a = make_raster_vertex(a);
+    triangle.b = make_raster_vertex(b);
+    triangle.c = make_raster_vertex(c);
     return triangle;
 }
 
@@ -68,89 +93,81 @@ SUB_HALF :: SUB_STEP / 2;
 
 draw_triangle :: (using triangle : Triangle, color : v4) {
     using aabb := get_aabb(triangle);
-    total_area := cross(b.position-a.position, c.position-a.position) * 0.5;
-    if total_area == 0 return;
+
+    area := cross(b.position-a.position, c.position-a.position);
+    if area == 0 return;
+    inverse_area := 1.0 / area;
 
     x_min = (x_min - SUB_HALF + SUB_MASK) &~ SUB_MASK;
     y_min = (y_min - SUB_HALF + SUB_MASK) &~ SUB_MASK;
 
     y := y_min;
     while y < y_max {
+        defer y += SUB_STEP;
+
         x := x_min;
         while x < x_max {
+            defer x += SUB_STEP;
+
             p := v2int.{x + SUB_HALF, y + SUB_HALF};
-            if point_in_triangle2d(p, triangle) {
-                // Fragment shader
-                pixel_color : v4;
+            // Coverage test
+            e0 := cross(b.position - p, c.position - p);
+            e1 := cross(c.position - p, a.position - p);
+            e2 := cross(a.position - p, b.position - p);
 
-                pab\ _area := cross(a.position-p, b.position-p) * 0.5;
-                pbc\ _area := cross(b.position-p, c.position-p) * 0.5;
-                pca\ _area := cross(c.position-p, a.position-p) * 0.5;
+            positive := e0 >= 0 && e1 >= 0 && e2 >= 0;
+            negative := e0 <= 0 && e1 <= 0 && e2 <= 0;
 
-                alpha := pbc_area / total_area;
-                beta  := pca_area / total_area;
-                gamma := pab_area / total_area;
+            if !(positive || negative) continue;
 
-                wa := alpha * a.inverse_w;
-                wb :=  beta * b.inverse_w;
-                wc := gamma * c.inverse_w;
+            // Barycentric coordinates
+            alpha := cast(float) e0 * inverse_area;
+            beta  := cast(float) e1 * inverse_area;
+            gamma := cast(float) e2 * inverse_area;
 
-                w := 1.0 / (wa + wb + wc);
+            pixel_x := x >> SUB_BITS;
+            pixel_y := y >> SUB_BITS;
 
-                wa *= w;
-                wb *= w;
-                wc *= w;
+            // Early depth test
+            depth := a.depth * alpha + b.depth * beta + c.depth * gamma;
+            index := bitmap_width * (bitmap_height - 1 - pixel_y) + pixel_x;
+            if depth <= depth_buffer[index] continue;
 
-                // interploate :: (property : $T) -> T{
-                //     result := w * (alpha * a.pro * a.inverse_w + beta * b.%1 * b.iverse_w + gamma * c.%1 * c.inverse_w)", property);
-                // }
+            depth_buffer[index] = depth;
 
-                {
-                    // clip_x already contains x / w; interpolate it in screen space.
-                    depth := a.clip_x * alpha + b.clip_x * beta + c.clip_x * gamma;
-                    pixel_x := x >> SUB_BITS;
-                    pixel_y := y >> SUB_BITS;
-                    index := bitmap_width * (bitmap_height - 1 - pixel_y) + pixel_x;
-                    if depth > depth_buffer[index] {
-                        depth_buffer[index] = depth;
-                    } else {
-                        x += SUB_STEP;
-                        continue;
-                    }
-                }
+            // Perspective correction
+            wa := alpha * a.inverse_w;
+            wb :=  beta * b.inverse_w;
+            wc := gamma * c.inverse_w;
 
-                pixel_color = wa * a.color + wb * b.color + wc * c.color;
-                set_pixel(*bitmap, x >> SUB_BITS, y >> SUB_BITS, pixel_color);
+            w := 1.0 / (wa + wb + wc);
+
+            wa *= w;
+            wb *= w;
+            wc *= w;
+
+            // Attribute interpolation
+            interpolate :: () -> FS_Input #expand {
+                result : FS_Input;
+
+                result.color  = wa * a.color  + wb * b.color  + wc * c.color;
+                result.normal = wa * a.normal + wb * b.normal + wc * c.normal;
+                result.uv0    = wa * a.uv0    + wb * b.uv0    + wc * c.uv0;
+                result.uv1    = wa * a.uv1    + wb * b.uv1    + wc * c.uv1;
+
+                result.world_position = wa * a.world_position +
+                wb * b.world_position +
+                wc * c.world_position;
+
+                return result;
             }
-            x += SUB_STEP;
+
+            input := interpolate();
+            color := shader.fragment(input);
+
+            set_pixel(*bitmap, pixel_x, pixel_y, color);
         }
-        y += SUB_STEP;
     }
-}
-
-point_in_triangle2d :: (using p : v2int, triangle : Triangle) -> bool {
-    result : bool;
-
-    a := triangle.a.position;
-    b := triangle.b.position;
-    c := triangle.c.position;
-
-    AB := b - a;
-    BC := c - b;
-    CA := a - c;
-
-    AP := p - a;
-    BP := p - b;
-    CP := p - c;
-
-    s0 := cross(AB, AP);
-    s1 := cross(BC, BP);
-    s2 := cross(CA, CP);
-
-    all_postive := s0 >= 0 && s1 >= 0 && s2 >= 0;
-    all_negtive := s0 <= 0 && s1 <= 0 && s2 <= 0;
-
-    return all_postive || all_negtive;
 }
 
 get_aabb :: (using triangle : Triangle) -> AABB {
@@ -177,4 +194,23 @@ cross :: (a : v2int, b : v2int) -> int {
 
 clear_depth_buffer :: (buf : [] float) {
     memset(buf.data, 0, buf.count * size_of(float));
+}
+
+// Simp Text
+
+default_font : *Dynamic_Font;
+
+init_my_fonts :: () {
+    font_folder :: "run_tree/data/fonts";
+
+    pixel_height := window_height / 40;
+    default_font = load_font(font_folder, "OpenSans-Regular.ttf", pixel_height);
+    assert(default_font != null);
+}
+
+draw_text :: (x: $X, y: $Y, text: string, color := WHITE) {
+    font := default_font;
+    set_shader_for_text();
+    prepare_text(font, text);
+    draw_prepared_text(font, x.(int), y.(int), color);
 }

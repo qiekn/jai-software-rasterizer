@@ -4,26 +4,31 @@ OUTPUT_NAME :: "renderer";
 OUTPUT_PATH :: "run_tree";
 
 auto_run := false;
-release := false;
+release  := false;
 
 #run {
+    set_build_options_dc(.{do_output=false});
+
     w := compiler_create_workspace("Target Program");
 
     options := get_build_options(w);
     args := options.compile_time_command_line;
     for args {
         if it == {
-            case "debug"; release = false;
-            case "o"; #through;
-            case "release"; release = true;
-            case "autorun"; #through;
-            case "run"; auto_run = true;
+            case "debug";   release  = false;
+            case "o";       #through;
+            case "release"; release  = true;
+            case "autorun"; auto_run = true;
+            case "run"; {
+                run();
+                return;
+            }
         }
     }
 
     options.output_executable_name = OUTPUT_NAME;
     options.output_path = OUTPUT_PATH;
-    options.text_output_flags = 0;
+    options.text_output_flags = .OUTPUT_TIMING_INFO;
     if release set_optimization(*options, .OPTIMIZED);
     else options.backend = .X64;
 
@@ -33,8 +38,6 @@ release := false;
     add_build_file("src/main.jai", w);
     message_loop();
     compiler_end_intercept(w);
-
-    set_build_options_dc(.{do_output=false});
 }
 
 message_loop :: () {
@@ -44,11 +47,15 @@ message_loop :: () {
             case .COMPLETE;
                 msg := cast(*Message_Complete) message;
                 if msg.error_code == .NONE {
-                    if auto_run run_command("./run_tree/renderer.exe");
+                    if auto_run run();
                 }
                 break;
         }
     }
+}
+
+run :: () {
+    run_command("./run_tree/renderer.exe");
 }
 
 #import "Compiler";

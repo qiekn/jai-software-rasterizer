@@ -6,11 +6,15 @@ window_height : s32 = 1080;
 
 bitmap_width  : s32 = 1000;
 bitmap_height : s32 = 1000;
-bitmap_scale  := 1;
+bitmap_scale  : float = 0.5;
+resting_scale : float;
+
+we_should_render_next_frame := true;
 
 current_time : Apollo_Time;
 last\  _time : Apollo_Time;
 delta\ _time : float32;
+render_time_ms : int;
 
 fullscreen := true;
 
@@ -39,6 +43,8 @@ texture: Texture;
 MSAA :: 8;
 
 camera : Camera;
+camera_moved : bool;
+
 // ----------------------------------------------------------------------------: entry
 
 main :: () {
@@ -53,7 +59,6 @@ main :: () {
     }
 
     {
-
         w := 3840;
         h := 2160;
         x := cast(int, (w - window_width) * 0.5);
@@ -68,11 +73,14 @@ main :: () {
     //
     // Init
     //
-    bitmap_alloc(*bitmap, bitmap_width, bitmap_height, .RGBA8);
-    depth_buffer = NewArray(bitmap_width * bitmap_height, float);
-    clear_pixels(*bitmap);
     last_time = current_time_monotonic();
 
+    resting_scale = bitmap_scale;
+    bitmap_width, bitmap_height = cast(s32, min(window_width, window_height) * bitmap_scale);
+    bitmap_alloc(*bitmap, bitmap_width, bitmap_height, .RGBA8);
+    depth_buffer = NewArray(bitmap_width * bitmap_height, float);
+
+    init_my_fonts();
     init_game();
     init_shader();
 
@@ -82,41 +90,53 @@ main :: () {
         delta_time = cast(float) to_float64_seconds(current_time - last_time);
         last_time = current_time;
 
-        set_window_title(the_window, tprint("ck: Render | % FPS", cast(int, 1 / delta_time)));
+        fps := cast(int, 1 / delta_time);
+        if fps > 155 then fps = 160; // I don't want a flashing fps number;
+        set_window_title(the_window, tprint("ck: Render | % FPS", fps));
 
         // Limit the time step after a pause or a slow frame.
         Clamp(*delta_time, 0, 0.1);
-        //
-        // Input
-        //
+
+        // Handle window resizes
         update_window_events();
         for get_window_resizes() {
             update_window(it.window);
             if it.window == the_window {
+                should_reinit := (it.width != window_width) || (it.height != window_height);
+
                 window_width  = it.width;
                 window_height = it.height;
+
+                if should_reinit {
+                    init_my_fonts();
+                    we_should_render_next_frame = true;
+                }
             }
         }
 
+        //
+        // Input
+        //
         for events_this_frame {
             if it.type == .QUIT then quit = true;
 
-            if it.type == .KEYBOARD {
+            if it.type == .KEYBOARD && it.key_pressed {
                 key := it.key_code;
                 if key == {
                     case .ESCAPE; quit = true;
                     case .F11;
-                        if it.key_pressed {
-                            fullscreen = !fullscreen;
-                            toggle_fullscreen(the_window, fullscreen, *saved_window_info);
-                        }
+                        fullscreen = !fullscreen;
+                        toggle_fullscreen(the_window, fullscreen, *saved_window_info);
                     case .F12; take_a_screenshot();
                     case #char "S";
-                        if it.shift_pressed && it.ctrl_pressed && it.key_pressed {
+                        if it.shift_pressed && it.ctrl_pressed {
                             take_a_screenshot();
                         }
-                    case #char "1"; bitmap_scale = 1;
-                    case #char "2"; bitmap_scale = 2;
+                    case #char "1"; resting_scale = 1;
+                    case #char "["; #through;
+                    case #char "-"; resting_scale = resting_scale * 0.5;
+                    case #char "]"; #through;
+                    case #char "+"; resting_scale = resting_scale * 2.0;
                 }
             }
         }
@@ -126,10 +146,42 @@ main :: () {
         //
         update_game();
 
+        // We want buttery-smooth camera movement.
+        Clamp(*resting_scale, 0.125, 1.0);
+        scale : float;
+        if camera_moved {
+            scale = 0.125;
+            we_should_render_next_frame = true;
+        } else {
+            scale = resting_scale;
+        }
+        handle_bitmap_resize(scale);
+
         //
         // Render
         //
-        render_game();
+
+        clear_render_target(0.02, 0.15, 0.15, 1);
+
+        // We use this state for draw_text
+        render_state := we_should_render_next_frame;
+
+        if we_should_render_next_frame {
+            start_render_timer := current_time_monotonic();
+            render_game();
+            end_\ render_timer := current_time_monotonic();
+            render_time_ms = to_milliseconds(end_render_timer - start_render_timer);
+
+            texture_load_from_bitmap(*texture, *bitmap);
+            we_should_render_next_frame = false;
+        }
+
+        // Overlay text on the game scene.
+        text_offset := default_font.character_height * 1.6;
+        draw_text(50, 100 + text_offset * 3, tprint("render time: % ms", render_time_ms));
+        draw_text(50, 100 + text_offset * 2, tprint("render state: %", ifx render_state then "busy" else "finished!"));
+        draw_text(50, 100 + text_offset * 1, tprint("scale: %", bitmap_scale));
+        draw_text(50, 100 + text_offset * 0, tprint("FPS: %", fps));
 
         //
         // Present
@@ -138,18 +190,31 @@ main :: () {
         present();
 
         reset_temporary_storage();
-        sleep_milliseconds(10);
 
         // print("\n\n **** Leak Report: ****\n\n");
         // report_memory_leaks();
     }
 }
 
+handle_bitmap_resize :: (scale: float) {
+    if scale == bitmap_scale return;
+
+    size := cast(s32, min(window_width, window_height) * scale);
+    bitmap_width, bitmap_height = size;
+
+    // Bitmap
+    deinit(*bitmap);
+    bitmap_alloc(*bitmap, bitmap_width, bitmap_height, .RGBA8);
+
+    // Depth buffer
+    array_free(depth_buffer);
+    depth_buffer = NewArray(bitmap_width * bitmap_height, float);
+
+    bitmap_scale = scale;
+    we_should_render_next_frame = true;
+}
+
 present :: () {
-    clear_render_target(0.02, 0.15, 0.15, 1);
-
-    texture_load_from_bitmap(*texture, *bitmap);
-
     immediate_begin();
     #import "GL";
 
@@ -159,7 +224,7 @@ present :: () {
 
     set_shader_for_images(*texture);
     {
-        size := bitmap_scale * min(bitmap_width, bitmap_height);
+        size := min(window_width, window_height);
         w, h := size;
         x := (window_width - w) * 0.5;
         y := (window_height - h) * 0.5;

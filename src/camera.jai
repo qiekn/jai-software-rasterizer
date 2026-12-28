@@ -23,6 +23,10 @@ Camera :: struct {
 }
 
 update_camera :: (using camera : *Camera) {
+    // We use this to auto scale frame buffer resolution.
+    previous_position := position;
+    previous_angles   := euler_angles;
+
     // Move
     move_input : v3 = ---;
     move_speed := FLY_SPEED;
@@ -55,6 +59,8 @@ update_camera :: (using camera : *Camera) {
     success, view\ _matrix=  := inverse(transform_matrix);
     projection\    _matrix   = x_forward_projection_matrix(to_radian(fov), aspect_ratio, near_plane, 1000.0);
     view_projection_matrix   = projection_matrix * view_matrix;
+
+    camera_moved = position != previous_position || euler_angles != previous_angles;
 }
 
 
@@ -102,3 +108,8 @@ my_projection_matrix :: (fov_vertical : float, aspect_ratio_horizontal_over_vert
     return result;
 }
 
+look_at :: (camera: *Camera, target : v3) {
+    dir := target - camera.position;
+    camera.yaw   = -atan2(dir.y, dir.x);
+    camera.pitch =  atan2(dir.z, length(dir.xy));
+}
