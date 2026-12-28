@@ -71,8 +71,8 @@ draw_triangle :: (using triangle : Triangle, color : v4) {
     total_area := cross(b.position-a.position, c.position-a.position) * 0.5;
     if total_area == 0 return;
 
-    x_min = (x_min + SUB_MASK) &~ SUB_MASK;
-    y_min = (y_min + SUB_MASK) &~ SUB_MASK;
+    x_min = (x_min - SUB_HALF + SUB_MASK) &~ SUB_MASK;
+    y_min = (y_min - SUB_HALF + SUB_MASK) &~ SUB_MASK;
 
     y := y_min;
     while y < y_max {
