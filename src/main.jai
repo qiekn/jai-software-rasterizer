@@ -18,21 +18,6 @@ render_time_ms : int;
 
 fullscreen := true;
 
-init_debugger :: () {
-    rad_mode := qiekn_is_attached();
-
-    qiekn_thread_name("Jai is cool!");
-    qiekn_thread_color(0.23, 0.93, 0.34, 1);
-
-    if rad_mode {
-        print("RAD_Debugger is attached!\n");
-    } else {
-        print("Running without the RAD_Debugger, why even bother bro.\n");
-    }
-
-    qiekn_log("Hello Mr Debugger!");
-}
-
 // ----------------------------------------------------------------------------: global data
 
 bitmap       : Bitmap;
@@ -48,7 +33,6 @@ camera_moved : bool;
 // ----------------------------------------------------------------------------: entry
 
 main :: () {
-    // init_debugger();
 
     #if OS == .WINDOWS {
         Windows :: #import "Windows";
@@ -56,6 +40,8 @@ main :: () {
 
         // Windows is very bad at thread-switching by default unless you do this. Sad.
         Windows.timeBeginPeriod(1);
+
+        init_debugger();
     }
 
     {
@@ -252,7 +238,25 @@ take_a_screenshot :: () {
 }
 
 #import "Basic"()(MEMORY_DEBUGGER=false);
-#import "Rad_Debugger"()(ENABLED=true);
+
+#if OS == .WINDOWS {
+    #import "Rad_Debugger"()(ENABLED=true);
+
+    init_debugger :: () {
+        rad_mode := qiekn_is_attached();
+
+        qiekn_thread_name("Jai is cool!");
+        qiekn_thread_color(0.23, 0.93, 0.34, 1);
+
+        if rad_mode {
+            print("RAD_Debugger is attached!\n");
+        } else {
+            print("Running without the RAD_Debugger, why even bother bro.\n");
+        }
+
+        qiekn_log("Hello Mr Debugger!");
+    }
+}
 
 #import "String";
 #import "Math";

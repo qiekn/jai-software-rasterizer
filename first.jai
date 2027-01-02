@@ -30,7 +30,9 @@ release  := false;
     options.output_path = OUTPUT_PATH;
     options.text_output_flags = .OUTPUT_TIMING_INFO;
     if release set_optimization(*options, .OPTIMIZED);
-    else options.backend = .X64;
+    else {
+        #if OS == .WINDOWS options.backend = .X64;
+    }
 
     set_build_options(options, w);
 
